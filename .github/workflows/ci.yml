@@ -16,8 +16,9 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
+      # La démo importe le paquet par son nom : il doit être construit avant que le lint puisse le résoudre.
       - run: pnpm build
+      - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
       # L'archive est celle qu'une app installera : on vérifie qu'elle se fabrique et ce qu'elle contient.
