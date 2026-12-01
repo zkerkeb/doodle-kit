@@ -1,0 +1,12 @@
+node_modules/
+.expo/
+dist/
+*.log
+.DS_Store
+concepts/prompts/*.log
+lib/
+*.tgz
+
+# Notes de travail et planches de concept : gardées en local, hors du dépôt public.
+docs/ai/
+concepts/

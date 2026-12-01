@@ -1,0 +1,145 @@
+{
+  "name": "doodle-kit",
+  "version": "0.2.0",
+  "description": "Hand-drawn UI components for React Native and the web. One codebase, four looks: notebook, marker, sketchbook and blackboard.",
+  "keywords": [
+    "react-native",
+    "expo",
+    "react-native-web",
+    "ui",
+    "ui-kit",
+    "components",
+    "design-system",
+    "doodle",
+    "sketch",
+    "hand-drawn",
+    "handwriting",
+    "roughjs",
+    "theme",
+    "icons"
+  ],
+  "license": "MIT",
+  "author": "Zakaria Kerkeb (https://github.com/zkerkeb)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zkerkeb/doodle-kit.git",
+    "directory": "packages/doodle-kit"
+  },
+  "homepage": "https://github.com/zkerkeb/doodle-kit#readme",
+  "bugs": {
+    "url": "https://github.com/zkerkeb/doodle-kit/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": false,
+  "source": "./src/index.ts",
+  "main": "./lib/commonjs/index.js",
+  "module": "./lib/module/index.js",
+  "types": "./lib/typescript/commonjs/src/index.d.ts",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "import": {
+        "types": "./lib/typescript/module/src/index.d.ts",
+        "default": "./lib/module/index.js"
+      },
+      "require": {
+        "types": "./lib/typescript/commonjs/src/index.d.ts",
+        "default": "./lib/commonjs/index.js"
+      }
+    },
+    "./fonts": {
+      "source": "./src/fonts.ts",
+      "import": {
+        "types": "./lib/typescript/module/src/fonts.d.ts",
+        "default": "./lib/module/fonts.js"
+      },
+      "require": {
+        "types": "./lib/typescript/commonjs/src/fonts.d.ts",
+        "default": "./lib/commonjs/fonts.js"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "lib",
+    "fonts",
+    "!src/__tests__",
+    "!**/*.test.*",
+    "CHANGELOG.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "bob build",
+    "clean": "rm -rf lib",
+    "prepack": "bob build",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@expo-google-fonts/caveat": "^0.4.2",
+    "@expo-google-fonts/gochi-hand": "^0.4.2",
+    "@expo-google-fonts/grandstander": "^0.4.1",
+    "@expo-google-fonts/kalam": "^0.4.1",
+    "@expo-google-fonts/patrick-hand": "^0.4.1",
+    "@expo-google-fonts/playwrite-fr-moderne": "^0.4.1",
+    "roughjs": "^4.6.6"
+  },
+  "peerDependencies": {
+    "expo-font": ">=11.0.0",
+    "react": ">=18.2.0",
+    "react-native": ">=0.73.0",
+    "react-native-svg": ">=13.0.0"
+  },
+  "peerDependenciesMeta": {
+    "expo-font": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16",
+    "@types/react": "~19.2.2",
+    "expo": "~57.0.20",
+    "expo-font": "~57.0.3",
+    "jsdom": "^26",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-native": "0.86.3",
+    "react-native-builder-bob": "~0.40.18",
+    "react-native-svg": "15.15.4",
+    "react-native-web": "~0.21.0",
+    "typescript": "~6.0.3",
+    "vitest": "^3.2.2"
+  },
+  "react-native-builder-bob": {
+    "source": "src",
+    "output": "lib",
+    "exclude": "{**/{__tests__,__fixtures__,__mocks__}/**,**/*.d.ts,**/*.test.*}",
+    "targets": [
+      [
+        "module",
+        {
+          "esm": true
+        }
+      ],
+      [
+        "commonjs",
+        {
+          "esm": true
+        }
+      ],
+      [
+        "typescript",
+        {
+          "project": "tsconfig.build.json"
+        }
+      ]
+    ]
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "Doodle Kit",
+    "slug": "doodle-kit-demo",
+    "version": "0.1.0",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.hikkary.doodlekit.demo"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": ["expo-font"]
+  }
+}

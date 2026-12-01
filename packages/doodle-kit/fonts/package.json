@@ -1,0 +1,5 @@
+{
+  "main": "../lib/commonjs/fonts.js",
+  "module": "../lib/module/fonts.js",
+  "types": "../lib/typescript/commonjs/src/fonts.d.ts"
+}
