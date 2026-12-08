@@ -2,7 +2,7 @@
 
 <p align="center">
   Hand-drawn UI components for React Native and the web.<br />
-  One codebase, four looks. Switch the theme, keep your screens.
+  One codebase, five looks. Switch the theme, keep your screens.
 </p>
 
 <p align="center">
@@ -13,10 +13,10 @@
 </p>
 
 <p align="center">
-  <img src="docs/media/hero.jpg" alt="The same screen rendered in the four built-in themes: cahier, feutre, croquis and ardoise" width="100%" />
+  <img src="docs/media/hero.jpg" alt="The same screen rendered in the five built-in themes: cahier, feutre, croquis, ardoise and crayon" width="100%" />
 </p>
 
-Every outline, hatch and underline is drawn at runtime with [RoughJS](https://roughjs.com) and `react-native-svg`. No image assets per component, no native code of its own: the screenshot above is a real iPad render of the same JSX in four themes.
+Every outline, hatch and underline is drawn at runtime with [RoughJS](https://roughjs.com) and `react-native-svg`. No image assets per component, no native code of its own: the screenshot above is a real iPad render of the same JSX in five themes.
 
 ## Themes
 
@@ -26,6 +26,7 @@ Every outline, hatch and underline is drawn at runtime with [RoughJS](https://ro
 | `feutre` | Felt-tip marker: bold black outline, flat pastel fills slightly off-register, hard shadow |
 | `croquis` | Sketchbook: graphite pencil, watercolour washes, grainy paper |
 | `ardoise` | Blackboard: chalk strokes and rubbed chalk fills. The dark theme |
+| `crayon` | Coloured pencils: graphite outlines gone over three times, scribbled colouring, and buttons, tags and counters that are a bare scribble with the label on top |
 
 ## Install
 
@@ -43,7 +44,7 @@ import { DoodleButton, DoodlePaper, DoodleProvider, DoodleTitle } from "doodle-k
 import { useDoodleFonts } from "doodle-kit/fonts";
 
 export default function App() {
-  const ready = useDoodleFonts(["cahier"]); // no argument: fonts for all four themes
+  const ready = useDoodleFonts(["cahier"]); // no argument: fonts for all five themes
   if (!ready) return null;
 
   return (
@@ -57,7 +58,7 @@ export default function App() {
 }
 ```
 
-Change `theme="cahier"` to `"feutre"`, `"croquis"` or `"ardoise"` and the whole screen is redrawn. Providers nest, so one part of an app can use a different theme.
+Change `theme="cahier"` to `"feutre"`, `"croquis"`, `"ardoise"` or `"crayon"` and the whole screen is redrawn. Providers nest, so one part of an app can use a different theme.
 
 ## Components
 
@@ -108,9 +109,9 @@ const night = createDoodleTheme(doodleThemes.ardoise, {
 <DoodleProvider theme={night}>…</DoodleProvider>
 ```
 
-A theme is plain data: colours, stroke width and roughness, fill style (`hachure`, `solid`, `wash` or `chalk`), shadow, radii, fonts and paper. See [`src/theme.ts`](https://github.com/zkerkeb/doodle-kit/blob/main/packages/doodle-kit/src/theme.ts) for every token. Fonts that are not bundled, for Arabic or CJK text for example, are loaded by your app and declared in `fonts`.
+A theme is plain data: colours, stroke width and roughness, fill style (`hachure`, `solid`, `wash`, `chalk` or `scribble`), shadow, radii, fonts and paper. See [`src/theme.ts`](https://github.com/zkerkeb/doodle-kit/blob/main/packages/doodle-kit/src/theme.ts) for every token. Fonts that are not bundled, for Arabic or CJK text for example, are loaded by your app and declared in `fonts`.
 
-To draw a component of your own, wrap its content in `DoodleSurface`: it measures itself and draws the themed shadow, fill and outline around its children.
+To draw a component of your own, wrap its content in `DoodleSurface`: it measures itself and draws the themed shadow, fill and outline around its children. Add `loose` when the shape may lose its outline: in a theme whose `fill.loose` is on, `crayon` for now, a coloured surface then becomes a free pencil scribble, as primary buttons, tags, counters and the selected tab do.
 
 ## Accessibility
 
@@ -153,4 +154,4 @@ MIT © Zakaria Kerkeb
 
 ## Credits
 
-Drawn with [RoughJS](https://roughjs.com) (MIT). Fonts come from the `@expo-google-fonts` packages under the SIL Open Font License: Playwrite FR Moderne, Patrick Hand, Grandstander, Caveat, Kalam and Gochi Hand.
+Drawn with [RoughJS](https://roughjs.com) (MIT). Fonts come from the `@expo-google-fonts` packages under the SIL Open Font License (Playwrite FR Moderne, Patrick Hand, Grandstander, Caveat, Kalam, Gochi Hand and Cabin Sketch) or the Apache License 2.0 (Schoolbell).

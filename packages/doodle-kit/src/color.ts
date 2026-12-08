@@ -38,6 +38,12 @@ export function contrastRatio(first: string, second: string): number {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
+/** Part du voile frotté sous le gribouillage au crayon, au repos et appuyé (multiplie l'opacité du remplissage). */
+export const SCRIBBLE_VEIL = { pressed: 0.7, rest: 0.5 } as const;
+
+/** Gribouillis libre : le crayon est tenu plus à plat (trait plus large) et les allers-retours sont plus espacés, plus serrés une fois appuyé. */
+export const SCRAWL = { pressedStep: 1.05, step: 1.45, weight: 1.45 } as const;
+
 /** Part de la forme réellement couverte de couleur, selon la manière de remplir. */
 export function fillCoverage(theme: DoodleTheme, style: DoodleFillStyle = theme.fill.style, pressed = false): number {
   switch (style) {
@@ -51,6 +57,18 @@ export function fillCoverage(theme: DoodleTheme, style: DoodleFillStyle = theme.
       return 1 - (1 - theme.fill.opacity) ** (pressed ? 4 : 3);
     case "chalk":
       return pressed ? 1 : theme.fill.opacity;
+    case "scribble": {
+      // Le voile, puis le va-et-vient : deux traits par pas, qui se rejoignent en pointe.
+      const gap = pressed ? theme.fill.gap * 0.62 : theme.fill.gap;
+      const veil = theme.fill.opacity * (pressed ? SCRIBBLE_VEIL.pressed : SCRIBBLE_VEIL.rest);
+      const strokes = Math.min(1, (theme.fill.weight * 1.7) / gap) * theme.fill.opacity;
+      return 1 - (1 - veil) * (1 - strokes);
+    }
+    case "scrawl": {
+      // Deux traits par aller-retour.
+      const step = theme.fill.gap * (pressed ? SCRAWL.pressedStep : SCRAWL.step);
+      return Math.min(1, (theme.fill.weight * SCRAWL.weight * 2) / step) * theme.fill.opacity;
+    }
   }
 }
 

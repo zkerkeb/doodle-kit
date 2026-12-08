@@ -1,9 +1,12 @@
-export type DoodleThemeId = "cahier" | "feutre" | "croquis" | "ardoise";
+export type DoodleThemeId = "cahier" | "feutre" | "croquis" | "ardoise" | "crayon";
 
 export type DoodleToneName = "green" | "yellow" | "pink" | "blue" | "violet" | "neutral";
 
-/** Manière de remplir une forme : hachures au crayon, aplat, lavis d'aquarelle ou craie frottée. */
-export type DoodleFillStyle = "hachure" | "solid" | "wash" | "chalk";
+/**
+ * Manière de remplir une forme : hachures au stylo, aplat, lavis d'aquarelle, craie frottée,
+ * coloriage au crayon de couleur (`scribble`, dans un contour) ou gribouillis libre (`scrawl`, sans contour).
+ */
+export type DoodleFillStyle = "hachure" | "solid" | "wash" | "chalk" | "scribble" | "scrawl";
 
 export type DoodleTone = {
   /** Couleur posée dans la forme. */
@@ -48,6 +51,8 @@ export type DoodleTheme = {
     bowing: number;
     /** Deux passages de stylo au lieu d'un. */
     doubled: boolean;
+    /** Le crayon repasse sur son trait : passages séparés et plus légers, qui foncent là où ils se croisent. */
+    retraced: boolean;
     /** Les éléments désactivés sont tracés en pointillés. */
     dashedWhenDisabled: boolean;
   };
@@ -60,6 +65,8 @@ export type DoodleTheme = {
     /** Décalage de l'aplat par rapport au contour, comme un feutre qui dépasse. */
     offsetX: number;
     offsetY: number;
+    /** Boutons, pastilles et compteurs colorés perdent leur contour : un gribouillis libre, le texte posé dessus. */
+    loose: boolean;
   };
   shadow: {
     kind: "none" | "hard" | "hatch";
@@ -79,10 +86,10 @@ export type DoodleTheme = {
   paper: "seyes" | "lined" | "grain" | "board";
   /** Grain posé sur les remplissages (0 = aucun). */
   grain: number;
-  underline: "wave" | "squiggle" | "brush" | "double";
+  underline: "wave" | "squiggle" | "brush" | "double" | "scratch";
   tabs: {
     container: "segmented" | "pill" | "bare";
-    selection: "loop" | "blob" | "brush" | "ring";
+    selection: "loop" | "blob" | "brush" | "ring" | "scribble";
   };
 };
 
@@ -118,8 +125,8 @@ const cahier: DoodleTheme = {
       neutral: { fill: "#B9B9C0", ink: "#16237F" }
     }
   },
-  stroke: { width: 1.7, bold: 2.6, roughness: 0.8, bowing: 1, doubled: true, dashedWhenDisabled: true },
-  fill: { style: "hachure", gap: 4.2, weight: 1.7, angle: -41, opacity: 0.8, offsetX: 0, offsetY: 0 },
+  stroke: { width: 1.7, bold: 2.6, roughness: 0.8, bowing: 1, doubled: true, retraced: false, dashedWhenDisabled: true },
+  fill: { style: "hachure", gap: 4.2, weight: 1.7, angle: -41, opacity: 0.8, offsetX: 0, offsetY: 0, loose: false },
   shadow: { kind: "none", offset: 0 },
   radius: { sm: 7, md: 12, lg: 18 },
   fonts: {
@@ -168,8 +175,8 @@ const feutre: DoodleTheme = {
       neutral: { fill: "#EFEDE6", ink: "#26231F" }
     }
   },
-  stroke: { width: 3, bold: 3.8, roughness: 0.55, bowing: 1.2, doubled: false, dashedWhenDisabled: false },
-  fill: { style: "solid", gap: 0, weight: 0, angle: 0, opacity: 1, offsetX: 2, offsetY: 2 },
+  stroke: { width: 3, bold: 3.8, roughness: 0.55, bowing: 1.2, doubled: false, retraced: false, dashedWhenDisabled: false },
+  fill: { style: "solid", gap: 0, weight: 0, angle: 0, opacity: 1, offsetX: 2, offsetY: 2, loose: false },
   shadow: { kind: "hard", offset: 4 },
   radius: { sm: 9, md: 14, lg: 20 },
   fonts: {
@@ -218,8 +225,8 @@ const croquis: DoodleTheme = {
       neutral: { fill: "#D8D0C1", ink: "#23211E" }
     }
   },
-  stroke: { width: 1.3, bold: 2, roughness: 1.5, bowing: 1.4, doubled: true, dashedWhenDisabled: false },
-  fill: { style: "wash", gap: 0, weight: 0, angle: 0, opacity: 0.36, offsetX: 0, offsetY: 0 },
+  stroke: { width: 1.3, bold: 2, roughness: 1.5, bowing: 1.4, doubled: true, retraced: false, dashedWhenDisabled: false },
+  fill: { style: "wash", gap: 0, weight: 0, angle: 0, opacity: 0.36, offsetX: 0, offsetY: 0, loose: false },
   shadow: { kind: "hatch", offset: 4 },
   radius: { sm: 7, md: 12, lg: 16 },
   fonts: {
@@ -268,8 +275,8 @@ const ardoise: DoodleTheme = {
       neutral: { fill: "#DADAD2", ink: "#15201C" }
     }
   },
-  stroke: { width: 2.3, bold: 3.2, roughness: 1.25, bowing: 1, doubled: true, dashedWhenDisabled: true },
-  fill: { style: "chalk", gap: 3.4, weight: 2.4, angle: -38, opacity: 0.86, offsetX: 0, offsetY: 0 },
+  stroke: { width: 2.3, bold: 3.2, roughness: 1.25, bowing: 1, doubled: true, retraced: false, dashedWhenDisabled: true },
+  fill: { style: "chalk", gap: 3.4, weight: 2.4, angle: -38, opacity: 0.86, offsetX: 0, offsetY: 0, loose: false },
   shadow: { kind: "none", offset: 0 },
   radius: { sm: 7, md: 12, lg: 16 },
   fonts: {
@@ -286,7 +293,57 @@ const ardoise: DoodleTheme = {
   tabs: { container: "bare", selection: "ring" }
 };
 
-export const doodleThemes: Record<DoodleThemeId, DoodleTheme> = { cahier, feutre, croquis, ardoise };
+const crayon: DoodleTheme = {
+  id: "crayon",
+  label: "Crayon",
+  scheme: "light",
+  colors: {
+    paper: "#FCFBF8",
+    surface: "#FCFBF8",
+    ink: "#45454B",
+    inkMuted: "#6A6A71",
+    mark: "#D63A2F",
+    focus: "#2B63C4",
+    check: "#2B63C4",
+    checkFill: "#F5CF3D",
+    accent: "#43A85A",
+    accentPressed: "#33984D",
+    onAccent: "#1F1F24",
+    secondary: "#45454B",
+    disabled: "#77777D",
+    disabledFill: "#BDBDC2",
+    shadow: "#45454B",
+    rule: "#ECEAE4",
+    ruleStrong: "#ECEAE4",
+    margin: "#ECEAE4",
+    tones: {
+      green: { fill: "#5DBB63", ink: "#1F1F24" },
+      yellow: { fill: "#F5CF3D", ink: "#1F1F24" },
+      pink: { fill: "#F08AA8", ink: "#1F1F24" },
+      blue: { fill: "#5FA8E8", ink: "#1F1F24" },
+      violet: { fill: "#A98BE0", ink: "#1F1F24" },
+      neutral: { fill: "#B5B5BA", ink: "#1F1F24" }
+    }
+  },
+  stroke: { width: 1.8, bold: 2.6, roughness: 1.05, bowing: 1.3, doubled: true, retraced: true, dashedWhenDisabled: false },
+  fill: { style: "scribble", gap: 3.8, weight: 1.5, angle: -52, opacity: 0.82, offsetX: 0, offsetY: 0, loose: true },
+  shadow: { kind: "none", offset: 0 },
+  radius: { sm: 6, md: 10, lg: 14 },
+  fonts: {
+    title: "CabinSketch_700Bold",
+    body: "Schoolbell_400Regular",
+    bold: "Schoolbell_400Regular",
+    titleScale: 1.04,
+    bodyScale: 1.1,
+    titleLeading: 1.2
+  },
+  paper: "grain",
+  grain: 0.5,
+  underline: "scratch",
+  tabs: { container: "bare", selection: "scribble" }
+};
+
+export const doodleThemes: Record<DoodleThemeId, DoodleTheme> = { cahier, feutre, croquis, ardoise, crayon };
 
 export const doodleThemeIds = Object.keys(doodleThemes) as DoodleThemeId[];
 

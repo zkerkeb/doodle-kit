@@ -69,6 +69,9 @@ importers:
 
   packages/doodle-kit:
     dependencies:
+      '@expo-google-fonts/cabin-sketch':
+        specifier: ^0.4.1
+        version: 0.4.1
       '@expo-google-fonts/caveat':
         specifier: ^0.4.2
         version: 0.4.2
@@ -87,6 +90,9 @@ importers:
       '@expo-google-fonts/playwrite-fr-moderne':
         specifier: ^0.4.1
         version: 0.4.1
+      '@expo-google-fonts/schoolbell':
+        specifier: ^0.4.0
+        version: 0.4.0
       roughjs:
         specifier: ^4.6.6
         version: 4.6.6
@@ -991,6 +997,9 @@ packages:
     resolution: {integrity: sha512-43/qtrDUokr7LJqoF2c3+RInu/t4zfrpYdoSDfYyhg52rwLV6TnOvdG4fXm7IkSB3wErkcmJS9iEhjVtOSEjjA==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
 
+  '@expo-google-fonts/cabin-sketch@0.4.1':
+    resolution: {integrity: sha512-Baio0wt1pozDopJMTTqDuTLupnisZdjX70ROXq6lA/en2u8jkQ2b16zwlI2KQxNqaHwpVbSxamumd55GYCbpoA==}
+
   '@expo-google-fonts/caveat@0.4.2':
     resolution: {integrity: sha512-kCG35tRUX8Wi+u0Jh5ck3K1u7vZkdLnwRTuKMrEnlVmikvxQFXN1KjF5cL2vqRG7Hwm7648Zl8xe1BWAoIsPCA==}
 
@@ -1008,6 +1017,9 @@ packages:
 
   '@expo-google-fonts/playwrite-fr-moderne@0.4.1':
     resolution: {integrity: sha512-VUHePj6ElxS1CosyMDYLBkCujrwUMlFrK1ne2A1Ba00e8qBMgRxxozFkcjdLvmr0z7pX5p2/dh0IiQv0VP/Quw==}
+
+  '@expo-google-fonts/schoolbell@0.4.0':
+    resolution: {integrity: sha512-lBH3LQZRgZ1kMhgBiV84Fe9y5jhwCN37D0B7c86jc3R2DEGzFaKpmx2om9tPe12rrzkPMuBkAb3GoA5AhA4rQg==}
 
   '@expo/cli@57.0.35':
     resolution: {integrity: sha512-Vn2HjwHPMq0JSqaRm/67GbPpYzecfTZ/dz/O3ghpmPodpgqmCed7ubq8LWmtKEzVObKqeqOm5e+RbVpBste36w==}
@@ -5566,6 +5578,8 @@ snapshots:
       '@eslint/core': 0.17.0
       levn: 0.4.1
 
+  '@expo-google-fonts/cabin-sketch@0.4.1': {}
+
   '@expo-google-fonts/caveat@0.4.2': {}
 
   '@expo-google-fonts/gochi-hand@0.4.2': {}
@@ -5577,6 +5591,8 @@ snapshots:
   '@expo-google-fonts/patrick-hand@0.4.1': {}
 
   '@expo-google-fonts/playwrite-fr-moderne@0.4.1': {}
+
+  '@expo-google-fonts/schoolbell@0.4.0': {}
 
   '@expo/cli@57.0.35(@expo/dom-webview@57.0.1)(@expo/metro-runtime@57.0.19)(expo-constants@57.0.25(expo@57.0.34)(react-native@0.86.3(@babel/core@7.29.16)(@types/react@19.2.18)(react@19.2.3)))(expo-font@57.0.4(expo@57.0.34)(react-native@0.86.3(@babel/core@7.29.16)(@types/react@19.2.18)(react@19.2.3))(react@19.2.3))(expo@57.0.34)(react-dom@19.2.3(react@19.2.3))(react-native@0.86.3(@babel/core@7.29.16)(@types/react@19.2.18)(react@19.2.3))(react@19.2.3)(typescript@6.0.3)':
     dependencies:

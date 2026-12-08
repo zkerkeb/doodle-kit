@@ -6,6 +6,7 @@ import { linePaths, loopPaths, seedFrom, SKETCH_BLEED, underlinePaths } from "./
 import { SketchLayer } from "./sketch-layer";
 import { DoodleSurface } from "./surface";
 import { DoodleText } from "./text";
+import type { DoodleTheme } from "./theme";
 
 export type DoodleTabItem<Key extends string> = { key: Key; label: string };
 
@@ -19,7 +20,7 @@ export type DoodleTabsProps<Key extends string> = {
 
 /**
  * Onglets. Selon le thème, l'onglet choisi est entouré au stylo, posé sur une tache de feutre,
- * souligné d'un coup de pinceau ou cerclé à la craie.
+ * souligné d'un coup de pinceau, cerclé à la craie ou colorié au crayon.
  */
 export function DoodleTabs<Key extends string>({ accessibilityLabel, items, onChange, style, value }: DoodleTabsProps<Key>) {
   const theme = useDoodleTheme();
@@ -57,7 +58,7 @@ type TabProps<Key extends string> = {
   item: DoodleTabItem<Key>;
   onPress: () => void;
   selected: boolean;
-  selection: "loop" | "blob" | "brush" | "ring";
+  selection: DoodleTheme["tabs"]["selection"];
 };
 
 function Tab<Key extends string>({ divider, item, onPress, selected, selection }: TabProps<Key>) {
@@ -104,6 +105,10 @@ function Tab<Key extends string>({ divider, item, onPress, selected, selection }
 
       {selected && selection === "blob" ? (
         <DoodleSurface fill={theme.colors.tones.green.fill} radius="md" seed={seed} stroke={null} style={{ bottom: 0, left: 0, position: "absolute", right: 0, top: 0 }} />
+      ) : null}
+
+      {selected && selection === "scribble" ? (
+        <DoodleSurface fill={theme.colors.tones.yellow.fill} loose radius="sm" seed={seed} stroke={null} style={{ bottom: 8, left: 8, position: "absolute", right: 8, top: 8 }} />
       ) : null}
 
       {selected && selection === "ring" ? (

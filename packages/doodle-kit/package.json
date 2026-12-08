@@ -80,12 +80,14 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@expo-google-fonts/cabin-sketch": "^0.4.1",
     "@expo-google-fonts/caveat": "^0.4.2",
     "@expo-google-fonts/gochi-hand": "^0.4.2",
     "@expo-google-fonts/grandstander": "^0.4.1",
     "@expo-google-fonts/kalam": "^0.4.1",
     "@expo-google-fonts/patrick-hand": "^0.4.1",
     "@expo-google-fonts/playwrite-fr-moderne": "^0.4.1",
+    "@expo-google-fonts/schoolbell": "^0.4.0",
     "roughjs": "^4.6.6"
   },
   "peerDependencies": {

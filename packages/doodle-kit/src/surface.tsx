@@ -19,6 +19,11 @@ export type DoodleSurfaceProps = SurfaceViewProps & {
   /** Couleur de remplissage ; absent ou `null` : forme vide. */
   fill?: string | null;
   fillStyle?: DoodleFillStyle;
+  /**
+   * Accepte le gribouillis libre : si le thème le demande (`fill.loose`) et que la forme est colorée,
+   * elle perd son contour et son coloriage déborde. Sans effet dans les autres thèmes.
+   */
+  loose?: boolean;
   pressed?: boolean;
   radius?: DoodleRadius;
   seed?: number;
@@ -36,12 +41,27 @@ export function resolveRadius(theme: DoodleTheme, radius: DoodleRadius, height: 
   return typeof radius === "number" ? radius : theme.radius[radius];
 }
 
+/**
+ * Choisit la manière de colorier une surface. Une forme « vide » (couleur de surface) reste un aplat :
+ * la hachurer en blanc brouillerait les lignes du papier. Une forme colorée qui accepte le gribouillis libre
+ * le reçoit si le thème le demande, et perd alors contour, ombre et grain.
+ */
+export function surfaceManner(
+  theme: DoodleTheme,
+  { fill, fillStyle, loose }: { fill: string | null; fillStyle?: DoodleFillStyle; loose: boolean }
+): { free: boolean; manner: DoodleFillStyle | undefined } {
+  const blank = fill !== null && fill === theme.colors.surface;
+  const free = loose && theme.fill.loose && fill !== null && !blank && fillStyle === undefined;
+  return { free, manner: fillStyle ?? (blank ? "solid" : free ? "scrawl" : undefined) };
+}
+
 /** La brique de base : une forme crayonnée (ombre, remplissage, contour) qui entoure son contenu. */
 export function DoodleSurface({
   children,
   dashed = false,
   fill = null,
   fillStyle,
+  loose = false,
   pressed = false,
   radius = "md",
   seed = 1,
@@ -53,8 +73,7 @@ export function DoodleSurface({
 }: DoodleSurfaceProps) {
   const theme = useDoodleTheme();
   const strokeColor = stroke === undefined ? theme.colors.ink : stroke;
-  // Une forme « vide » (couleur de surface) reste un aplat : la hachurer en blanc brouillerait les lignes du papier.
-  const manner = fillStyle ?? (fill !== null && fill === theme.colors.surface ? "solid" : undefined);
+  const { free, manner } = surfaceManner(theme, { fill, fillStyle, loose });
 
   const build = useCallback(
     (width: number, height: number) =>
@@ -66,15 +85,16 @@ export function DoodleSurface({
         pressed,
         radius: resolveRadius(theme, radius, height),
         seed,
-        shadow,
-        stroke: strokeColor,
+        shadow: shadow && !free,
+        stroke: free ? null : strokeColor,
         strokeWidth,
         width
       }),
-    [dashed, fill, manner, pressed, radius, seed, shadow, strokeColor, strokeWidth, theme]
+    [dashed, fill, free, manner, pressed, radius, seed, shadow, strokeColor, strokeWidth, theme]
   );
 
-  const grained = theme.grain > 0 && fill !== null && (manner ?? theme.fill.style) !== "solid";
+  // Pas de grain sur un gribouillis libre : il dessinerait le rectangle que le crayon ne trace pas.
+  const grained = theme.grain > 0 && fill !== null && !free && (manner ?? theme.fill.style) !== "solid";
   const cornerRadius = radius === "pill" ? 999 : typeof radius === "number" ? radius : theme.radius[radius];
 
   return (

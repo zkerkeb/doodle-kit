@@ -62,6 +62,7 @@ export function DoodleButton({
           <DoodleSurface
             dashed={visual.dashed}
             fill={visual.fill}
+            loose={tone === "primary"}
             pressed={visual.pressed}
             radius="md"
             seed={seed}

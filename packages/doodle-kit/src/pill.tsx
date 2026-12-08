@@ -20,6 +20,7 @@ export function DoodlePill({ label, style, tone }: DoodlePillProps) {
   return (
     <DoodleSurface
       fill={colors.fill}
+      loose
       radius="pill"
       seed={seedFrom(label, 29)}
       style={[{ alignItems: "center", alignSelf: "flex-start", justifyContent: "center", minHeight: 32, paddingHorizontal: 13 }, style]}>

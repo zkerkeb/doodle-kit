@@ -1,6 +1,7 @@
 import rough from "roughjs";
 import type { Drawable, Options } from "roughjs/bin/core";
 
+import { SCRAWL, SCRIBBLE_VEIL } from "./color";
 import type { DoodleFillStyle, DoodleTheme } from "./theme";
 
 /** Un tracé prêt à être posé dans un SVG. */
@@ -80,21 +81,43 @@ export function surfacePaths(theme: DoodleTheme, spec: SurfaceSpec): SketchPath[
 
   if (spec.stroke) {
     const strokeWidth = spec.strokeWidth ?? theme.stroke.width;
-    const outline = generator.path(shape, {
-      bowing: theme.stroke.bowing,
-      disableMultiStroke: !theme.stroke.doubled,
-      preserveVertices: true,
-      roughness: theme.stroke.roughness,
-      seed: spec.seed,
-      stroke: spec.stroke,
-      strokeWidth
-    });
     const dash = spec.dashed ? [strokeWidth * 3.2, strokeWidth * 2.6] : undefined;
-    paths.push(...toSketchPaths(outline, 1, dash));
+    const options: Options = { bowing: theme.stroke.bowing, preserveVertices: true, stroke: spec.stroke };
+
+    if (theme.stroke.retraced) {
+      // Crayon : chaque passage est un tracé à part, plus léger que le précédent. Là où ils se recouvrent, la mine fonce.
+      // En pointillés, un seul passage : trois séries de tirets décalées se brouilleraient.
+      for (const [index, pass] of (dash ? RETRACE.slice(0, 1) : RETRACE).entries()) {
+        const outline = generator.path(shape, {
+          ...options,
+          disableMultiStroke: true,
+          roughness: theme.stroke.roughness * pass.roughness,
+          seed: spec.seed + index * 29,
+          strokeWidth: strokeWidth * pass.width
+        });
+        paths.push(...toSketchPaths(outline, pass.opacity, dash));
+      }
+    } else {
+      const outline = generator.path(shape, {
+        ...options,
+        disableMultiStroke: !theme.stroke.doubled,
+        roughness: theme.stroke.roughness,
+        seed: spec.seed,
+        strokeWidth
+      });
+      paths.push(...toSketchPaths(outline, 1, dash));
+    }
   }
 
   return paths;
 }
+
+/** Les passages successifs d'un crayon qui repasse sur son trait : le premier appuie, les suivants effleurent et s'écartent. */
+const RETRACE = [
+  { opacity: 0.92, roughness: 0.7, width: 1 },
+  { opacity: 0.6, roughness: 1.25, width: 0.8 },
+  { opacity: 0.42, roughness: 1.7, width: 0.65 }
+];
 
 function shadowPaths(theme: DoodleTheme, spec: SurfaceSpec): SketchPath[] {
   const offset = theme.shadow.offset;
@@ -209,6 +232,58 @@ function fillPaths(theme: DoodleTheme, spec: SurfaceSpec, color: string): Sketch
     return layers;
   }
 
+  if (style === "scrawl") {
+    return scrawlPaths(theme, spec, color);
+  }
+
+  if (style === "scribble") {
+    // Crayon de couleur : un voile frotté du plat de la mine, puis le va-et-vient serré de la pointe.
+    // Le va-et-vient reste en retrait : il tremble, et ses pointes ne doivent pas percer le contour.
+    const veil = roundedRectD(origin + 1, origin + 1, width - 2, height - 2, Math.max(0, radius - 1));
+    const inset = Math.min(3.5, Math.min(width, height) * 0.12);
+    const inner = roundedRectD(origin + inset, origin + inset, width - inset * 2, height - inset * 2, Math.max(0, radius - inset));
+    const gap = spec.pressed ? theme.fill.gap * 0.62 : theme.fill.gap;
+    // Chaque forme est coloriée à part : la main ne retrouve jamais tout à fait le même angle.
+    const angle = theme.fill.angle + ((seed % 9) - 4) * 2;
+    // Une grande surface se colorie d'une main plus légère qu'un bouton : le texte posé dessus reste lisible.
+    const pressure = spec.pressed || Math.min(width, height) < 64 ? 1 : 0.74;
+    const stroke: Options = {
+      disableMultiStrokeFill: true,
+      fill: color,
+      fillStyle: "zigzag",
+      fillWeight: theme.fill.weight,
+      hachureAngle: angle,
+      hachureGap: gap,
+      // Sous 1 : à partir de 1, RoughJS saute parfois des lignes d'un pas entier et ses traits sortent de la forme.
+      roughness: 0.95,
+      seed: seed + 5,
+      stroke: "none"
+    };
+    const layers = [
+      ...toSketchPaths(
+        generator.path(veil, { disableMultiStroke: true, fill: color, fillStyle: "solid", roughness: 0.8, seed, stroke: "none" }),
+        theme.fill.opacity * (spec.pressed ? SCRIBBLE_VEIL.pressed : SCRIBBLE_VEIL.rest)
+      ),
+      ...toSketchPaths(generator.path(inner, stroke), theme.fill.opacity * pressure),
+      // La main tourne un peu en revenant : un second passage plus lâche, qui fonce par endroits.
+      // Traits simples et non en va-et-vient : à ce pas, les pointes du va-et-vient sortiraient de la forme.
+      ...toSketchPaths(
+        generator.path(inner, { ...stroke, fillStyle: "hachure", fillWeight: theme.fill.weight * 0.85, hachureAngle: angle + 13, hachureGap: gap * 2.6, seed: seed + 17 }),
+        theme.fill.opacity * 0.5 * pressure
+      )
+    ];
+    if (spec.pressed) {
+      // Appuyé : on croise, la couleur est saturée.
+      layers.push(
+        ...toSketchPaths(
+          generator.path(inner, { ...stroke, fillStyle: "hachure", hachureAngle: angle + 68, hachureGap: theme.fill.gap * 1.3, seed: seed + 31 }),
+          theme.fill.opacity * 0.7
+        )
+      );
+    }
+    return layers;
+  }
+
   // Craie : un voile frotté, puis des traits de craie par-dessus, en retrait pour ne pas sortir du contour.
   const shape = roundedRectD(origin + 1, origin + 1, width - 2, height - 2, Math.max(0, radius - 1));
   const inset = Math.min(3, width / 6, height / 6);
@@ -232,6 +307,82 @@ function fillPaths(theme: DoodleTheme, spec: SurfaceSpec, color: string): Sketch
       0.9
     )
   ];
+}
+
+/**
+ * Gribouillis libre : un seul trait de crayon qui va et vient en penchant, sans contour pour le retenir.
+ * Les allers-retours n'ont pas tous la même hauteur, et le crayon laisse une petite queue là où il se pose
+ * puis là où il se lève. Le texte du bouton s'écrit par-dessus.
+ */
+function scrawlPaths(theme: DoodleTheme, spec: SurfaceSpec, color: string): SketchPath[] {
+  const { width, height, seed } = spec;
+  const weight = theme.fill.weight * SCRAWL.weight;
+  // Sur un petit compteur, les traits se resserrent : quatre zigzags épars ne feraient pas une tache de couleur.
+  const step = Math.min(theme.fill.gap * (spec.pressed ? SCRAWL.pressedStep : SCRAWL.step), Math.max(2.6, width / 8));
+
+  const layers = [
+    ...scrawlPass({ color, height, lean: 1, opacity: theme.fill.opacity, seed, step, weight, width }),
+    // Un second passage plus lâche et plus léger : la couleur fonce là où il recroise le premier.
+    ...scrawlPass({ color, height, lean: 0.55, opacity: theme.fill.opacity * 0.5, seed: seed + 17, step: step * 2.1, weight: weight * 0.8, width })
+  ];
+  if (spec.pressed) {
+    // Appuyé : on repasse en penchant de l'autre côté.
+    layers.push(...scrawlPass({ color, height, lean: -0.7, opacity: theme.fill.opacity * 0.6, seed: seed + 31, step: step * 1.5, weight, width }));
+  }
+  return layers;
+}
+
+type ScrawlPass = { color: string; height: number; lean: number; opacity: number; seed: number; step: number; weight: number; width: number };
+
+function scrawlPass({ color, height, lean, opacity, seed, step, weight, width }: ScrawlPass): SketchPath[] {
+  const random = randomFrom(seed);
+  const between = (min: number, max: number) => min + random() * (max - min);
+  const origin = SKETCH_BLEED;
+  const top = origin;
+  const bottom = origin + height;
+  // Le haut de chaque trait part vers la droite : le gribouillis penche comme une écriture.
+  const slant = Math.min(height * 0.36, 14) * lean;
+  // De combien un trait peut s'arrêter avant le bord ou le dépasser.
+  const reach = Math.min(5, Math.max(1.2, height * 0.1));
+  // Le penché se loge dans la largeur de la forme : deux boutons voisins ne se gribouillent pas dessus.
+  const start = origin + Math.abs(slant) / 2;
+  const span = Math.max(1, width - Math.abs(slant));
+  const count = Math.max(2, Math.round(span / step));
+  const pace = span / count;
+  const level = () => (random() < 0.14 ? between(-reach * 1.6, reach * 1.8) : between(-reach, reach * 0.7));
+
+  const points: [number, number][] = [];
+  // Le crayon se pose à mi-hauteur, un peu avant le premier trait.
+  points.push([origin - between(1.5, 3.5), bottom - height * between(0.3, 0.5)]);
+  for (let index = 0; index <= count; index += 1) {
+    const x = start + index * pace + between(-pace * 0.2, pace * 0.2);
+    // Les premiers et derniers traits sont plus courts : la main prend son élan, puis s'arrête.
+    const edge = Math.min(index, count - index);
+    const shy = edge === 0 ? height * 0.2 : edge === 1 ? height * 0.08 : 0;
+    points.push([x - slant / 2, bottom - shy * between(0.4, 1) + level()]);
+    points.push([x + slant / 2, top + shy * between(0.4, 1) - level()]);
+  }
+  // Il se lève en filant vers la droite.
+  points.push([origin + width + between(1.5, 3.5), top + height * between(0.3, 0.5)]);
+
+  const limit = SKETCH_BLEED - weight / 2 - 1.5;
+  const bounded = points.map(([x, y]): [number, number] => [
+    Math.max(origin - limit, Math.min(origin + width + limit, x)),
+    Math.max(origin - limit, Math.min(origin + height + limit, y))
+  ]);
+
+  return toSketchPaths(generator.curve(bounded, { disableMultiStroke: true, roughness: 0.45, seed, stroke: color, strokeWidth: weight }), opacity);
+}
+
+/** Tirage reproductible : la même graine redonne le même gribouillis. */
+function randomFrom(seed: number): () => number {
+  let state = (seed * 2654435761) >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let value = Math.imul(state ^ (state >>> 15), 1 | state);
+    value = (value + Math.imul(value ^ (value >>> 7), 61 | value)) ^ value;
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
 export type UnderlineSpec = { width: number; seed: number; color: string };
@@ -272,6 +423,15 @@ export function underlinePaths(theme: DoodleTheme, spec: UnderlineSpec): SketchP
     return [
       ...toSketchPaths(generator.line(left + 2, middle, right - 2, middle - 1, { disableMultiStroke: true, roughness: 1.6, seed, stroke: color, strokeWidth: 9 }), 0.4),
       ...toSketchPaths(generator.line(left + 8, middle + 1, right - 10, middle + 1, { disableMultiStroke: true, roughness: 2, seed: seed + 7, stroke: color, strokeWidth: 6 }), 0.3)
+    ];
+  }
+
+  if (theme.underline === "scratch") {
+    // Trois coups de crayon, aller, retour, aller : aucun ne s'arrête au même endroit.
+    return [
+      ...toSketchPaths(generator.line(left, middle - 1.2, right - 3, middle - 2.4, { disableMultiStroke: true, roughness: 1, seed, stroke: color, strokeWidth: 2 }), 0.92),
+      ...toSketchPaths(generator.line(right, middle + 0.4, left + 5, middle + 1.2, { disableMultiStroke: true, roughness: 1.2, seed: seed + 9, stroke: color, strokeWidth: 1.7 }), 0.68),
+      ...toSketchPaths(generator.line(left + 9, middle + 3.2, left + width * 0.74, middle + 2.6, { disableMultiStroke: true, roughness: 1.3, seed: seed + 17, stroke: color, strokeWidth: 1.4 }), 0.5)
     ];
   }
 

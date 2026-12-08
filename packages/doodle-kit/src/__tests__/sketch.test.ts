@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { blend, contrastRatio, fillCoverage } from "../color";
 import { checkPaths, roundedRectD, RULE_STEP, rulingPaths, seedFrom, SKETCH_BLEED, surfacePaths, underlinePaths } from "../sketch";
 import { clampProgress } from "../styles";
+import { surfaceManner } from "../surface";
 import { doodleThemeIds, doodleThemes } from "../theme";
 
 const themes = doodleThemeIds.map((id) => doodleThemes[id]);
@@ -71,14 +72,131 @@ describe("surfacePaths", () => {
     expect(Math.min(...ys(theme.colors.accent))).toBeLessThan(SKETCH_BLEED + base.height - 8);
   });
 
-  it("hachures et craie restent en retrait du contour", () => {
-    for (const theme of [doodleThemes.cahier, doodleThemes.ardoise]) {
+  it("hachures, craie et gribouillage restent en retrait du contour", () => {
+    for (const theme of [doodleThemes.cahier, doodleThemes.ardoise, doodleThemes.crayon]) {
       const strokes = surfacePaths(theme, { ...base, fill: theme.colors.accent, stroke: null }).filter((path) => path.fill === "none");
       const values = strokes.flatMap((path) => numbers(path.d));
       expect(values.length).toBeGreaterThan(0);
       expect(Math.min(...values), theme.id).toBeGreaterThanOrEqual(SKETCH_BLEED - 2);
       expect(Math.max(...values), theme.id).toBeLessThanOrEqual(SKETCH_BLEED + base.width + 2);
     }
+  });
+
+  it("crayon : le gribouillage ne perce pas le contour, quelles que soient la taille et la graine", () => {
+    const theme = doodleThemes.crayon;
+    for (const [width, height] of [[80, 44], [340, 50], [340, 150], [26, 26], [42, 42], [110, 30]]) {
+      for (let seed = 1; seed <= 25; seed += 1) {
+        for (const pressed of [false, true]) {
+          const strokes = surfacePaths(theme, { fill: theme.colors.accent, height, pressed, radius: 10, seed, stroke: null, width }).filter((path) => path.fill === "none");
+          const values = strokes.flatMap((path) => numbers(path.d));
+          const xs = values.filter((_, index) => index % 2 === 0);
+          const ys = values.filter((_, index) => index % 2 === 1);
+          const overflow = Math.max(SKETCH_BLEED - Math.min(...xs), SKETCH_BLEED - Math.min(...ys), Math.max(...xs) - SKETCH_BLEED - width, Math.max(...ys) - SKETCH_BLEED - height);
+          // Un point et demi au plus : moins que l'épaisseur du contour qui passe par-dessus.
+          expect(overflow, `${width}×${height}, graine ${seed}`).toBeLessThanOrEqual(1.5);
+        }
+      }
+    }
+  });
+
+  it("crayon : appuyer croise un passage de plus et sature le voile", () => {
+    const theme = doodleThemes.crayon;
+    const rest = surfacePaths(theme, { ...base, fill: theme.colors.accent, stroke: null });
+    const pressed = surfacePaths(theme, { ...base, fill: theme.colors.accent, pressed: true, stroke: null });
+    expect(pressed.length).toBeGreaterThan(rest.length);
+    expect(pressed[0].opacity).toBeGreaterThan(rest[0].opacity);
+  });
+
+  it("crayon : une grande surface est coloriée d'une main plus légère qu'un bouton", () => {
+    const theme = doodleThemes.crayon;
+    const strokes = (height: number) => surfacePaths(theme, { ...base, fill: theme.colors.accent, height, stroke: null }).filter((path) => path.fill === "none");
+    expect(Math.max(...strokes(140).map((path) => path.opacity))).toBeLessThan(Math.max(...strokes(50).map((path) => path.opacity)));
+  });
+
+  it("crayon : le contour est repassé trois fois, de plus en plus léger, mais une seule fois en pointillés", () => {
+    const theme = doodleThemes.crayon;
+    const outline = surfacePaths(theme, { ...base, fill: null, stroke: theme.colors.ink });
+    expect(outline).toHaveLength(3);
+    expect(outline.map((path) => path.opacity)).toEqual([...outline.map((path) => path.opacity)].sort((a, b) => b - a));
+    expect(outline[0].strokeWidth).toBeGreaterThan(outline[2].strokeWidth);
+    // Le premier passage suffit à distinguer la forme du papier.
+    expect(contrastRatio(blend(theme.colors.ink, theme.colors.paper, outline[0].opacity), theme.colors.paper)).toBeGreaterThanOrEqual(3);
+
+    const dashed = surfacePaths(theme, { ...base, dashed: true, fill: null, stroke: theme.colors.ink });
+    expect(dashed).toHaveLength(1);
+    expect(dashed[0].dash).toBeDefined();
+  });
+
+  it("crayon, gribouillis libre : que des traits, reproductibles, et aucun contour", () => {
+    const theme = doodleThemes.crayon;
+    const spec = { ...base, fill: theme.colors.accent, fillStyle: "scrawl" as const, stroke: null };
+    const paths = surfacePaths(theme, spec);
+    expect(paths.length).toBeGreaterThan(0);
+    expect(paths.every((path) => path.fill === "none" && path.stroke === theme.colors.accent)).toBe(true);
+    expect(paths).toEqual(surfacePaths(theme, spec));
+    expect(paths).not.toEqual(surfacePaths(theme, { ...spec, seed: 8 }));
+  });
+
+  it("crayon, gribouillis libre : il déborde, mais ni hors de la marge ni sur le bouton voisin", () => {
+    const theme = doodleThemes.crayon;
+    for (const [width, height] of [[80, 44], [340, 50], [24, 24], [31, 24], [44, 44], [110, 30], [60, 26]]) {
+      for (let seed = 1; seed <= 25; seed += 1) {
+        for (const pressed of [false, true]) {
+          const paths = surfacePaths(theme, { fill: theme.colors.accent, fillStyle: "scrawl", height, pressed, radius: 10, seed, stroke: null, width });
+          const values = paths.flatMap((path) => numbers(path.d));
+          const xs = values.filter((_, index) => index % 2 === 0);
+          const ys = values.filter((_, index) => index % 2 === 1);
+          const reach = Math.max(...paths.map((path) => path.strokeWidth)) / 2;
+          const label = `${width}×${height}, graine ${seed}`;
+          // Le dessin, épaisseur du trait comprise, tient dans la marge du calque : rien n'est coupé.
+          expect(Math.min(...xs, ...ys) - reach, label).toBeGreaterThanOrEqual(0);
+          expect(Math.max(...xs) + reach, label).toBeLessThanOrEqual(width + SKETCH_BLEED * 2);
+          expect(Math.max(...ys) + reach, label).toBeLessThanOrEqual(height + SKETCH_BLEED * 2);
+          // Sur les côtés, la queue du crayon reste sous la moitié de l'écart habituel entre deux boutons.
+          expect(SKETCH_BLEED - Math.min(...xs), label).toBeLessThanOrEqual(5);
+          expect(Math.max(...xs) - SKETCH_BLEED - width, label).toBeLessThanOrEqual(5);
+        }
+      }
+    }
+  });
+
+  it("crayon, gribouillis libre : les allers-retours n'ont pas tous la même hauteur", () => {
+    const theme = doodleThemes.crayon;
+    const [main] = surfacePaths(theme, { ...base, fill: theme.colors.accent, fillStyle: "scrawl", stroke: null });
+    const ys = numbers(main.d).filter((_, index) => index % 2 === 1);
+    const tops = ys.filter((y) => y < SKETCH_BLEED + base.height * 0.25);
+    const bottoms = ys.filter((y) => y > SKETCH_BLEED + base.height * 0.75);
+    expect(Math.max(...tops) - Math.min(...tops)).toBeGreaterThan(3);
+    expect(Math.max(...bottoms) - Math.min(...bottoms)).toBeGreaterThan(3);
+    // Certains traits dépassent la forme, d'autres s'arrêtent avant.
+    expect(Math.min(...tops)).toBeLessThan(SKETCH_BLEED);
+    expect(Math.max(...tops)).toBeGreaterThan(SKETCH_BLEED);
+  });
+
+  it("crayon, gribouillis libre : appuyer repasse une fois de plus, et un petit compteur est gribouillé plus serré", () => {
+    const theme = doodleThemes.crayon;
+    const scrawl = (width: number, height: number, pressed = false) =>
+      surfacePaths(theme, { fill: theme.colors.accent, fillStyle: "scrawl", height, pressed, radius: 10, seed: 7, stroke: null, width });
+    expect(scrawl(160, 50, true).length).toBeGreaterThan(scrawl(160, 50).length);
+
+    const strokesPerPoint = (width: number, height: number) => numbers(scrawl(width, height)[0].d).length / width;
+    expect(strokesPerPoint(24, 24)).toBeGreaterThan(strokesPerPoint(160, 24) * 1.3);
+  });
+
+  it("le gribouillis libre ne remplace le contour que dans un thème qui le demande, pour une forme colorée qui l'accepte", () => {
+    const { crayon, cahier } = doodleThemes;
+    const green = crayon.colors.tones.green.fill;
+    expect(surfaceManner(crayon, { fill: green, loose: true })).toEqual({ free: true, manner: "scrawl" });
+    // Un bouton secondaire, une carte, un champ : ils gardent leur contour.
+    expect(surfaceManner(crayon, { fill: green, loose: false })).toEqual({ free: false, manner: undefined });
+    expect(surfaceManner(crayon, { fill: crayon.colors.surface, loose: true })).toEqual({ free: false, manner: "solid" });
+    expect(surfaceManner(crayon, { fill: null, loose: true })).toEqual({ free: false, manner: undefined });
+    expect(surfaceManner(crayon, { fill: green, fillStyle: "solid", loose: true })).toEqual({ free: false, manner: "solid" });
+    // Les quatre autres thèmes ne changent pas.
+    for (const theme of themes.filter((candidate) => candidate.id !== "crayon")) {
+      expect(theme.fill.loose, theme.id).toBe(false);
+    }
+    expect(surfaceManner(cahier, { fill: cahier.colors.accent, loose: true })).toEqual({ free: false, manner: undefined });
   });
 
   it("supporte une forme minuscule sans produire de valeur invalide", () => {

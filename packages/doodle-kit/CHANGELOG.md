@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `crayon`, a fifth theme drawn with coloured pencils: graphite outlines gone over three times, scribbled colouring that stays inside the outline, scratchy red underlines, and the Cabin Sketch and Schoolbell fonts.
+- In `crayon`, primary buttons, primary icon buttons, tags, counters and the selected tab have no outline: one pencil stroke scribbles back and forth with uneven heights, and the label is written on top. Pressing scribbles over it once more.
+- Theme tokens `stroke.retraced` and `fill.loose`, fill styles `scribble` and `scrawl`, underline `scratch` and tab selection `scribble`.
+- `DoodleSurface`: `loose` prop, for shapes that may turn into a free scribble when the theme asks for it.
+
+### Changed
+
+- A theme object written by hand, without `createDoodleTheme`, now needs `stroke.retraced` and `fill.loose` (both `false` to keep the previous look). Themes made with `createDoodleTheme` inherit them from their base.
+- Demo: the theme switcher shows the five names in full on a 375-point-wide phone.
+
 ## 0.2.0 (2026-12-01)
 
 First public release.

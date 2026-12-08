@@ -28,10 +28,11 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 
 const TAGLINES: Record<DoodleThemeId, string> = {
-  ardoise: "Chalk on a blackboard.",
+  ardoise: "Chalk on a board.",
   cahier: "School notebook, blue ink.",
+  crayon: "Coloured pencils.",
   croquis: "Pencil and watercolour.",
-  feutre: "Bold marker, flat colours."
+  feutre: "Bold marker, flat fills."
 };
 
 const TABS = [
@@ -59,15 +60,15 @@ export function Showcase({ topInset }: { topInset: number }) {
 
 function Panel({ id, topInset }: { id: DoodleThemeId; topInset: number }) {
   return (
-    <DoodlePaper style={{ flex: 1, gap: 18, paddingHorizontal: 26, paddingTop: topInset }}>
+    <DoodlePaper style={{ flex: 1, gap: 18, paddingHorizontal: 18, paddingTop: topInset }}>
       <DoodleTitle size="lg" underline>
         {doodleThemes[id].label}
       </DoodleTitle>
       <DoodleText variant="label">{TAGLINES[id]}</DoodleText>
 
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-        <DoodleButton icon="play" label="Play" />
-        <DoodleButton label="Later" tone="secondary" />
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+        <DoodleButton icon="play" label="Play" size="sm" />
+        <DoodleButton label="Later" size="sm" tone="secondary" />
       </View>
 
       <DoodleCard tone="blue">
@@ -90,19 +91,19 @@ function Panel({ id, topInset }: { id: DoodleThemeId; topInset: number }) {
         <DoodleSwitch accessibilityLabel="Reminders" value />
       </View>
 
-      <View style={{ flexDirection: "row", gap: 7 }}>
+      <View style={{ flexDirection: "row", gap: 6 }}>
         {"MELON".split("").map((letter, index) => (
-          <DoodleLetterTile index={index} key={letter} letter={letter} size={40} tone={index === 0 ? "yellow" : undefined} />
+          <DoodleLetterTile index={index} key={letter} letter={letter} size={33} tone={index === 0 ? "yellow" : undefined} />
         ))}
       </View>
 
-      <View style={{ alignItems: "center", flexDirection: "row", gap: 14 }}>
-        <DoodleIcon filled name="heart" size={26} />
-        <DoodleIcon name="star" size={26} />
-        <DoodleIcon name="trophy" size={26} />
-        <DoodleIcon name="bell" size={26} />
-        <DoodleIcon name="settings" size={26} />
-        <DoodleIcon name="sparkles" size={26} />
+      <View style={{ alignItems: "center", flexDirection: "row", gap: 9 }}>
+        <DoodleIcon filled name="heart" size={24} />
+        <DoodleIcon name="star" size={24} />
+        <DoodleIcon name="trophy" size={24} />
+        <DoodleIcon name="bell" size={24} />
+        <DoodleIcon name="settings" size={24} />
+        <DoodleIcon name="sparkles" size={24} />
       </View>
     </DoodlePaper>
   );
@@ -114,7 +115,7 @@ const LEVELS = [
   { disabled: true, label: "Expert", value: "expert" }
 ] as const;
 
-/** Seconde vitrine : quatre familles de composants, chacune dans un thème différent. Lien `…/--/vitrine-composants`. */
+/** Seconde vitrine : quatre familles de composants, chacune dans un thème différent (le cinquième thème se voit dans la première). Lien `…/--/vitrine-composants`. */
 export function ComponentsShowcase({ topInset }: { topInset: number }) {
   return (
     <View style={{ flex: 1 }}>

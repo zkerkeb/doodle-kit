@@ -41,6 +41,7 @@ export function DoodleIconButton({ accessibilityLabel, disabled = false, icon, o
           <DoodleSurface
             dashed={framed && visual.dashed}
             fill={framed ? visual.fill : null}
+            loose={variant === "primary"}
             pressed={visual.pressed}
             radius="md"
             seed={seed}

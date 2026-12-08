@@ -138,7 +138,10 @@ function Gallery({ onThemeChange, themeId }: { onThemeChange: (id: DoodleThemeId
     <ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" style={{ flex: 1 }}>
       <DoodlePaper style={{ minHeight: "100%", paddingBottom: insets.bottom + 56, paddingTop: 24 }}>
         <View style={{ alignSelf: "center", gap, maxWidth: 1180, paddingHorizontal: padding, width: "100%" }}>
-          <DoodleTabs accessibilityLabel="Thème" items={THEME_TABS} onChange={onThemeChange} style={{ alignSelf: "center", maxWidth: 460, width: "100%" }} value={themeId} />
+          {/* Cinq thèmes : sur un téléphone étroit, la rangée mord sur la marge pour que chaque nom tienne en entier. */}
+          <View style={{ marginHorizontal: width < 480 ? -20 : 0 }}>
+            <DoodleTabs accessibilityLabel="Thème" items={THEME_TABS} onChange={onThemeChange} style={{ alignSelf: "center", maxWidth: 460, width: "100%" }} value={themeId} />
+          </View>
 
           <View onLayout={(event) => setMeasured(Math.floor(event.nativeEvent.layout.width))} style={{ columnGap: gap, flexDirection: "row", flexWrap: "wrap", rowGap: gap + 8 }}>
             <Section title="Titres" width={columnWidth}>

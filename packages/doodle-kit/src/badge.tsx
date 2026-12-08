@@ -37,6 +37,7 @@ export function DoodleBadge({ accessibilityLabel, count, max = 99, style, tone =
   return (
     <DoodleSurface
       fill={colors.fill}
+      loose
       radius="pill"
       seed={101}
       style={[{ alignItems: "center", alignSelf: "flex-start", height: 24, justifyContent: "center", minWidth: 24, paddingHorizontal: 7 }, style]}>
