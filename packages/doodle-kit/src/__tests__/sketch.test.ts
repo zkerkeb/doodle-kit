@@ -183,6 +183,22 @@ describe("surfacePaths", () => {
     expect(strokesPerPoint(24, 24)).toBeGreaterThan(strokesPerPoint(160, 24) * 1.3);
   });
 
+  it("crayon, gribouillis libre : la main s'y reprend, et aucune reprise n'a le même appui", () => {
+    const theme = doodleThemes.crayon;
+    const scrawl = (width: number) => surfacePaths(theme, { fill: theme.colors.accent, fillStyle: "scrawl", height: 50, radius: 10, seed: 7, stroke: null, width });
+    // Une reprise pour un compteur, deux pour un bouton, trois pour un bouton pleine largeur, plus le passage léger.
+    expect(scrawl(44)).toHaveLength(2);
+    expect(scrawl(160)).toHaveLength(3);
+    expect(scrawl(340)).toHaveLength(4);
+    const wide = scrawl(340).slice(0, 3);
+    expect(new Set(wide.map((path) => path.opacity)).size).toBe(3);
+    expect(new Set(wide.map((path) => path.strokeWidth)).size).toBe(3);
+    // Les reprises se chevauchent : la suivante commence avant la fin de la précédente.
+    const span = (path: { d: string }) => numbers(path.d).filter((_, index) => index % 2 === 0);
+    expect(Math.min(...span(wide[1]))).toBeLessThan(Math.max(...span(wide[0])));
+    expect(Math.min(...span(wide[2]))).toBeLessThan(Math.max(...span(wide[1])));
+  });
+
   it("le gribouillis libre ne remplace le contour que dans un thème qui le demande, pour une forme colorée qui l'accepte", () => {
     const { crayon, cahier } = doodleThemes;
     const green = crayon.colors.tones.green.fill;

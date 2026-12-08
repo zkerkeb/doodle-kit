@@ -310,33 +310,92 @@ function fillPaths(theme: DoodleTheme, spec: SurfaceSpec, color: string): Sketch
 }
 
 /**
- * Gribouillis libre : un seul trait de crayon qui va et vient en penchant, sans contour pour le retenir.
- * Les allers-retours n'ont pas tous la même hauteur, et le crayon laisse une petite queue là où il se pose
- * puis là où il se lève. Le texte du bouton s'écrit par-dessus.
+ * Gribouillis libre : un trait de crayon qui va et vient en penchant, sans contour pour le retenir.
+ * Le texte du bouton s'écrit par-dessus. Pour qu'on y voie une main et pas une règle, elle s'y reprend
+ * à plusieurs fois : chaque reprise a son penché, son appui et son rythme, et elles se chevauchent.
  */
 function scrawlPaths(theme: DoodleTheme, spec: SurfaceSpec, color: string): SketchPath[] {
   const { width, height, seed } = spec;
+  const random = randomFrom(seed + 101);
+  const between = (min: number, max: number) => min + random() * (max - min);
   const weight = theme.fill.weight * SCRAWL.weight;
   // Sur un petit compteur, les traits se resserrent : quatre zigzags épars ne feraient pas une tache de couleur.
   const step = Math.min(theme.fill.gap * (spec.pressed ? SCRAWL.pressedStep : SCRAWL.step), Math.max(2.6, width / 8));
 
-  const layers = [
-    ...scrawlPass({ color, height, lean: 1, opacity: theme.fill.opacity, seed, step, weight, width }),
-    // Un second passage plus lâche et plus léger : la couleur fonce là où il recroise le premier.
-    ...scrawlPass({ color, height, lean: 0.55, opacity: theme.fill.opacity * 0.5, seed: seed + 17, step: step * 2.1, weight: weight * 0.8, width })
-  ];
+  const bursts = width < 64 ? 1 : width < 180 ? 2 : 3;
+  const cuts = [0];
+  for (let index = 1; index < bursts; index += 1) {
+    cuts.push(width * (index / bursts + between(-0.08, 0.08)));
+  }
+  cuts.push(width);
+  const overlap = Math.min(14, width * 0.09);
+
+  const layers: SketchPath[] = [];
+  for (let index = 0; index < bursts; index += 1) {
+    layers.push(
+      ...scrawlPass({
+        color,
+        enters: index === 0,
+        from: index === 0 ? 0 : cuts[index] - overlap * between(0.5, 1.2),
+        height,
+        lean: between(0.7, 1.2),
+        leaves: index === bursts - 1,
+        opacity: theme.fill.opacity * between(0.8, 1),
+        seed: seed + index * 13,
+        step: step * between(0.86, 1.2),
+        to: index === bursts - 1 ? width : cuts[index + 1] + overlap * between(0.3, 1),
+        weight: weight * between(0.9, 1.1),
+        width
+      })
+    );
+  }
+  // Un passage de plus, lâche et léger, qui ne va pas jusqu'aux bords : la couleur fonce là où il recroise les autres.
+  layers.push(
+    ...scrawlPass({
+      color,
+      enters: false,
+      from: width * between(0.02, 0.12),
+      height,
+      lean: between(0.3, 0.62),
+      leaves: false,
+      opacity: theme.fill.opacity * 0.5,
+      seed: seed + 17,
+      step: step * between(1.9, 2.4),
+      to: width * between(0.86, 0.98),
+      weight: weight * 0.8,
+      width
+    })
+  );
   if (spec.pressed) {
     // Appuyé : on repasse en penchant de l'autre côté.
-    layers.push(...scrawlPass({ color, height, lean: -0.7, opacity: theme.fill.opacity * 0.6, seed: seed + 31, step: step * 1.5, weight, width }));
+    layers.push(
+      ...scrawlPass({ color, enters: false, from: 0, height, lean: -0.7, leaves: false, opacity: theme.fill.opacity * 0.6, seed: seed + 31, step: step * 1.5, to: width, weight, width })
+    );
   }
   return layers;
 }
 
-type ScrawlPass = { color: string; height: number; lean: number; opacity: number; seed: number; step: number; weight: number; width: number };
+type ScrawlPass = {
+  color: string;
+  /** Le crayon se pose ici, un peu avant la forme. */
+  enters: boolean;
+  from: number;
+  height: number;
+  lean: number;
+  /** Le crayon se lève ici, en filant un peu après la forme. */
+  leaves: boolean;
+  opacity: number;
+  seed: number;
+  step: number;
+  to: number;
+  weight: number;
+  width: number;
+};
 
-function scrawlPass({ color, height, lean, opacity, seed, step, weight, width }: ScrawlPass): SketchPath[] {
+function scrawlPass({ color, enters, from, height, lean, leaves, opacity, seed, step, to, weight, width }: ScrawlPass): SketchPath[] {
   const random = randomFrom(seed);
   const between = (min: number, max: number) => min + random() * (max - min);
+  const bound = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
   const origin = SKETCH_BLEED;
   const top = origin;
   const bottom = origin + height;
@@ -344,34 +403,51 @@ function scrawlPass({ color, height, lean, opacity, seed, step, weight, width }:
   const slant = Math.min(height * 0.36, 14) * lean;
   // De combien un trait peut s'arrêter avant le bord ou le dépasser.
   const reach = Math.min(5, Math.max(1.2, height * 0.1));
-  // Le penché se loge dans la largeur de la forme : deux boutons voisins ne se gribouillent pas dessus.
-  const start = origin + Math.abs(slant) / 2;
-  const span = Math.max(1, width - Math.abs(slant));
-  const count = Math.max(2, Math.round(span / step));
-  const pace = span / count;
-  const level = () => (random() < 0.14 ? between(-reach * 1.6, reach * 1.8) : between(-reach, reach * 0.7));
+  // Le penché, même quand il tourne, se loge dans la largeur de la forme : deux boutons voisins ne se gribouillent pas dessus.
+  const half = Math.abs(slant) * 0.72;
+  const start = origin + Math.max(0, from) + half;
+  const end = Math.max(start + 1, origin + Math.min(width, to) - half);
+  const count = Math.max(2, Math.round((end - start) / step));
+
+  // Le rythme : la main accélère et ralentit, les traits se serrent puis s'écartent, et parfois elle revient sur ses pas.
+  const stops = [0];
+  let pace = 1;
+  for (let index = 1; index <= count; index += 1) {
+    pace = bound(pace + between(-0.42, 0.42), 0.5, 1.75);
+    stops.push(stops[index - 1] + (index > 1 && random() < 0.1 ? -pace * 0.4 : pace));
+  }
+  const scale = (end - start) / Math.max(...stops);
+
+  // Le poignet pivote : le penché tourne d'un bout à l'autre, et la ligne monte ou descend un peu.
+  const fan = between(-0.32, 0.32);
+  const tilt = between(-reach, reach) * 0.6;
+  let high = 0;
+  let low = 0;
 
   const points: [number, number][] = [];
-  // Le crayon se pose à mi-hauteur, un peu avant le premier trait.
-  points.push([origin - between(1.5, 3.5), bottom - height * between(0.3, 0.5)]);
+  points.push(enters ? [origin - between(1.5, 3), bottom - height * between(0.3, 0.5)] : [start - half * 0.5, bottom - height * between(0.35, 0.6)]);
   for (let index = 0; index <= count; index += 1) {
-    const x = start + index * pace + between(-pace * 0.2, pace * 0.2);
+    const along = (index / count - 0.5) * 2;
+    const x = start + stops[index] * scale;
+    const lift = slant * (1 + fan * along + between(-0.12, 0.12));
     // Les premiers et derniers traits sont plus courts : la main prend son élan, puis s'arrête.
     const edge = Math.min(index, count - index);
     const shy = edge === 0 ? height * 0.2 : edge === 1 ? height * 0.08 : 0;
-    points.push([x - slant / 2, bottom - shy * between(0.4, 1) + level()]);
-    points.push([x + slant / 2, top + shy * between(0.4, 1) - level()]);
+    // La hauteur dérive d'un trait au suivant au lieu de sauter au hasard, et un trait sur dix s'arrête court.
+    high = bound(high * 0.55 + between(-reach, reach * 0.85), -reach * 1.5, reach * 1.5);
+    low = bound(low * 0.55 + between(-reach, reach * 0.85), -reach * 1.5, reach * 1.5);
+    const short = edge > 1 && random() < 0.1 ? height * between(0.16, 0.32) : 0;
+    const shortAtTop = random() < 0.5;
+    const drift = tilt * along;
+    points.push([x - lift / 2, bottom - shy * between(0.4, 1) + bound(low + drift, -height, reach * 1.8) - (shortAtTop ? 0 : short)]);
+    points.push([x + lift / 2, top + shy * between(0.4, 1) - bound(high - drift, -height, reach * 1.8) + (shortAtTop ? short : 0)]);
   }
-  // Il se lève en filant vers la droite.
-  points.push([origin + width + between(1.5, 3.5), top + height * between(0.3, 0.5)]);
+  points.push(leaves ? [origin + width + between(1.5, 3), top + height * between(0.3, 0.5)] : [end + half * 0.5, top + height * between(0.35, 0.6)]);
 
   const limit = SKETCH_BLEED - weight / 2 - 1.5;
-  const bounded = points.map(([x, y]): [number, number] => [
-    Math.max(origin - limit, Math.min(origin + width + limit, x)),
-    Math.max(origin - limit, Math.min(origin + height + limit, y))
-  ]);
+  const bounded = points.map(([x, y]): [number, number] => [bound(x, origin - limit, origin + width + limit), bound(y, origin - limit, origin + height + limit)]);
 
-  return toSketchPaths(generator.curve(bounded, { disableMultiStroke: true, roughness: 0.45, seed, stroke: color, strokeWidth: weight }), opacity);
+  return toSketchPaths(generator.curve(bounded, { disableMultiStroke: true, roughness: 0.5, seed, stroke: color, strokeWidth: weight }), opacity);
 }
 
 /** Tirage reproductible : la même graine redonne le même gribouillis. */
