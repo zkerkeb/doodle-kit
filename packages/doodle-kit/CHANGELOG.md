@@ -5,7 +5,7 @@
 ### Added
 
 - `crayon`, a fifth theme drawn with coloured pencils: graphite outlines gone over three times, scribbled colouring that stays inside the outline, scratchy red underlines, and the Cabin Sketch and Schoolbell fonts.
-- In `crayon`, primary buttons, primary icon buttons, tags, counters and the selected tab have no outline: a pencil scribbles back and forth in a few overlapping goes, each with its own slant, pressure and rhythm, and the label is written on top. Pressing scribbles over it once more.
+- In `crayon`, primary buttons, primary icon buttons, tags, counters and the selected tab have no outline: a pencil scribbles back and forth in a few overlapping goes, each with its own slant, pressure and rhythm, and the label is written on top. A square shape, such as an icon button or a counter, gets a round, tight spot instead of a band. Pressing scribbles over it once more.
 - Theme tokens `stroke.retraced` and `fill.loose`, fill styles `scribble` and `scrawl`, underline `scratch` and tab selection `scribble`.
 - `DoodleSurface`: `loose` prop, for shapes that may turn into a free scribble when the theme asks for it.
 

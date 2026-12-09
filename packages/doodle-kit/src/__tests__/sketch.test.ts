@@ -183,6 +183,28 @@ describe("surfacePaths", () => {
     expect(strokesPerPoint(24, 24)).toBeGreaterThan(strokesPerPoint(160, 24) * 1.3);
   });
 
+  it("crayon, gribouillis libre : une forme carrée se gribouille en pastille, ronde et sans queue sur les côtés", () => {
+    const theme = doodleThemes.crayon;
+    const side = 46;
+    for (let seed = 1; seed <= 25; seed += 1) {
+      const [main] = surfacePaths(theme, { fill: theme.colors.accent, fillStyle: "scrawl", height: side, radius: 10, seed, stroke: null, width: side });
+      const values = numbers(main.d);
+      const points = values.filter((_, index) => index % 2 === 0).map((x, index) => ({ x: x - SKETCH_BLEED, y: values[index * 2 + 1] - SKETCH_BLEED }));
+      const tall = (from: number, to: number) => {
+        const ys = points.filter((point) => point.x >= side * from && point.x <= side * to).map((point) => point.y);
+        return Math.max(...ys) - Math.min(...ys);
+      };
+      const label = `graine ${seed}`;
+      // Le crayon ne file pas hors de la forme : pas de moustache de part et d'autre de l'icône.
+      expect(Math.min(...points.map((point) => point.x)), label).toBeGreaterThanOrEqual(-2);
+      expect(Math.max(...points.map((point) => point.x)), label).toBeLessThanOrEqual(side + 2);
+      // Les traits sont longs au milieu et courts sur les côtés.
+      expect(tall(0.35, 0.65), label).toBeGreaterThan(side * 0.8);
+      expect(tall(0, 0.16), label).toBeLessThan(tall(0.35, 0.65) * 0.8);
+      expect(tall(0.84, 1), label).toBeLessThan(tall(0.35, 0.65) * 0.8);
+    }
+  });
+
   it("crayon, gribouillis libre : la main s'y reprend, et aucune reprise n'a le même appui", () => {
     const theme = doodleThemes.crayon;
     const scrawl = (width: number) => surfacePaths(theme, { fill: theme.colors.accent, fillStyle: "scrawl", height: 50, radius: 10, seed: 7, stroke: null, width });

@@ -319,8 +319,10 @@ function scrawlPaths(theme: DoodleTheme, spec: SurfaceSpec, color: string): Sket
   const random = randomFrom(seed + 101);
   const between = (min: number, max: number) => min + random() * (max - min);
   const weight = theme.fill.weight * SCRAWL.weight;
-  // Sur un petit compteur, les traits se resserrent : quatre zigzags épars ne feraient pas une tache de couleur.
-  const step = Math.min(theme.fill.gap * (spec.pressed ? SCRAWL.pressedStep : SCRAWL.step), Math.max(2.6, width / 8));
+  // Une forme à peu près carrée (bouton d'icône, compteur) se gribouille en pastille : ronde, serrée, sans filer sur les côtés.
+  const round = Math.max(0, Math.min(1, (1.8 - width / height) / 0.6));
+  // Sur une petite forme, les traits se resserrent : quatre zigzags épars ne feraient pas une tache de couleur.
+  const step = Math.min(theme.fill.gap * (spec.pressed ? SCRAWL.pressedStep : SCRAWL.step), Math.max(2.6, width / (8 + 3 * round)));
 
   const bursts = width < 64 ? 1 : width < 180 ? 2 : 3;
   const cuts = [0];
@@ -335,12 +337,13 @@ function scrawlPaths(theme: DoodleTheme, spec: SurfaceSpec, color: string): Sket
     layers.push(
       ...scrawlPass({
         color,
-        enters: index === 0,
+        enters: index === 0 && round < 0.5,
         from: index === 0 ? 0 : cuts[index] - overlap * between(0.5, 1.2),
         height,
         lean: between(0.7, 1.2),
-        leaves: index === bursts - 1,
+        leaves: index === bursts - 1 && round < 0.5,
         opacity: theme.fill.opacity * between(0.8, 1),
+        round,
         seed: seed + index * 13,
         step: step * between(0.86, 1.2),
         to: index === bursts - 1 ? width : cuts[index + 1] + overlap * between(0.3, 1),
@@ -359,6 +362,7 @@ function scrawlPaths(theme: DoodleTheme, spec: SurfaceSpec, color: string): Sket
       lean: between(0.3, 0.62),
       leaves: false,
       opacity: theme.fill.opacity * 0.5,
+      round,
       seed: seed + 17,
       step: step * between(1.9, 2.4),
       to: width * between(0.86, 0.98),
@@ -369,7 +373,7 @@ function scrawlPaths(theme: DoodleTheme, spec: SurfaceSpec, color: string): Sket
   if (spec.pressed) {
     // Appuyé : on repasse en penchant de l'autre côté.
     layers.push(
-      ...scrawlPass({ color, enters: false, from: 0, height, lean: -0.7, leaves: false, opacity: theme.fill.opacity * 0.6, seed: seed + 31, step: step * 1.5, to: width, weight, width })
+      ...scrawlPass({ color, enters: false, from: 0, height, lean: -0.7, leaves: false, opacity: theme.fill.opacity * 0.6, round, seed: seed + 31, step: step * 1.5, to: width, weight, width })
     );
   }
   return layers;
@@ -385,6 +389,8 @@ type ScrawlPass = {
   /** Le crayon se lève ici, en filant un peu après la forme. */
   leaves: boolean;
   opacity: number;
+  /** De 0 (bande, pour un bouton large) à 1 (pastille, pour une forme carrée) : les traits raccourcissent vers les côtés. */
+  round: number;
   seed: number;
   step: number;
   to: number;
@@ -392,7 +398,7 @@ type ScrawlPass = {
   width: number;
 };
 
-function scrawlPass({ color, enters, from, height, lean, leaves, opacity, seed, step, to, weight, width }: ScrawlPass): SketchPath[] {
+function scrawlPass({ color, enters, from, height, lean, leaves, opacity, round, seed, step, to, weight, width }: ScrawlPass): SketchPath[] {
   const random = randomFrom(seed);
   const between = (min: number, max: number) => min + random() * (max - min);
   const bound = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
@@ -400,9 +406,10 @@ function scrawlPass({ color, enters, from, height, lean, leaves, opacity, seed, 
   const top = origin;
   const bottom = origin + height;
   // Le haut de chaque trait part vers la droite : le gribouillis penche comme une écriture.
-  const slant = Math.min(height * 0.36, 14) * lean;
+  // Sur une forme étroite il penche moins, sinon il ne resterait qu'une gerbe couchée au milieu.
+  const slant = Math.min(height * 0.36, 14, width * 0.16) * lean;
   // De combien un trait peut s'arrêter avant le bord ou le dépasser.
-  const reach = Math.min(5, Math.max(1.2, height * 0.1));
+  const reach = Math.min(5, Math.max(1.2, height * 0.1)) * (1 - round * 0.4);
   // Le penché, même quand il tourne, se loge dans la largeur de la forme : deux boutons voisins ne se gribouillent pas dessus.
   const half = Math.abs(slant) * 0.72;
   const start = origin + Math.max(0, from) + half;
@@ -432,15 +439,17 @@ function scrawlPass({ color, enters, from, height, lean, leaves, opacity, seed, 
     const lift = slant * (1 + fan * along + between(-0.12, 0.12));
     // Les premiers et derniers traits sont plus courts : la main prend son élan, puis s'arrête.
     const edge = Math.min(index, count - index);
-    const shy = edge === 0 ? height * 0.2 : edge === 1 ? height * 0.08 : 0;
+    const shy = (edge === 0 ? height * 0.2 : edge === 1 ? height * 0.08 : 0) * (1 - round);
+    // En pastille, les traits suivent un rond : longs au milieu, courts sur les côtés.
+    const curve = round * height * 0.5 * (1 - Math.sqrt(1 - (along * 0.82) ** 2));
     // La hauteur dérive d'un trait au suivant au lieu de sauter au hasard, et un trait sur dix s'arrête court.
     high = bound(high * 0.55 + between(-reach, reach * 0.85), -reach * 1.5, reach * 1.5);
     low = bound(low * 0.55 + between(-reach, reach * 0.85), -reach * 1.5, reach * 1.5);
     const short = edge > 1 && random() < 0.1 ? height * between(0.16, 0.32) : 0;
     const shortAtTop = random() < 0.5;
     const drift = tilt * along;
-    points.push([x - lift / 2, bottom - shy * between(0.4, 1) + bound(low + drift, -height, reach * 1.8) - (shortAtTop ? 0 : short)]);
-    points.push([x + lift / 2, top + shy * between(0.4, 1) - bound(high - drift, -height, reach * 1.8) + (shortAtTop ? short : 0)]);
+    points.push([x - lift / 2, bottom - curve - shy * between(0.4, 1) + bound(low + drift, -height, reach * 1.8) - (shortAtTop ? 0 : short)]);
+    points.push([x + lift / 2, top + curve + shy * between(0.4, 1) - bound(high - drift, -height, reach * 1.8) + (shortAtTop ? short : 0)]);
   }
   points.push(leaves ? [origin + width + between(1.5, 3), top + height * between(0.3, 0.5)] : [end + half * 0.5, top + height * between(0.35, 0.6)]);
 
