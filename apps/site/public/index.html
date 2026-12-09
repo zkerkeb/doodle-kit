@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>doodle-kit · hand-drawn components for React Native</title>
+    <meta name="description" content="Hand-drawn components for React Native, Expo and web. Five looks: one prop redraws the whole screen." />
+    <link rel="canonical" href="https://zkerkeb.github.io/doodle-kit/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://zkerkeb.github.io/doodle-kit/" />
+    <meta property="og:title" content="doodle-kit · hand-drawn components for React Native" />
+    <meta property="og:description" content="Five looks: one prop redraws the whole screen. React Native, Expo and web." />
+    <meta property="og:image" content="https://zkerkeb.github.io/doodle-kit/social.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The same screen drawn in the five doodle-kit themes: cahier, feutre, croquis, ardoise and crayon" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="doodle-kit · hand-drawn components for React Native" />
+    <meta name="twitter:description" content="Five looks: one prop redraws the whole screen. React Native, Expo and web." />
+    <meta name="twitter:image" content="https://zkerkeb.github.io/doodle-kit/social.jpg" />
+    <meta name="twitter:image:alt" content="The same screen drawn in the five doodle-kit themes" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='5' y='5' width='54' height='54' rx='24' fill='%23F2D53C' stroke='%2316237F' stroke-width='4'/%3E%3Crect x='21' y='23' width='6' height='10' rx='3' fill='%2316237F'/%3E%3Crect x='37' y='23' width='6' height='10' rx='3' fill='%2316237F'/%3E%3Cpath d='M22 39 Q32 50 42 39' fill='none' stroke='%2316237F' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        overflow: hidden;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+    <script>
+      // Le papier du thème demandé, posé avant que la page se dessine : pas d'éclair blanc à l'ouverture.
+      (function () {
+        var papers = { ardoise: "#22302B", cahier: "#FDFDFF", crayon: "#FCFBF8", croquis: "#F7F0E3", feutre: "#FFFDF6" };
+        var asked = new URLSearchParams(window.location.search).get("theme");
+        document.documentElement.style.backgroundColor = papers[asked] || papers.cahier;
+      })();
+    </script>
+  </head>
+
+  <body>
+    <noscript>doodle-kit: hand-drawn components for React Native, Expo and web. This page needs JavaScript; the README is at https://github.com/zkerkeb/doodle-kit</noscript>
+    <div id="root"></div>
+  </body>
+</html>

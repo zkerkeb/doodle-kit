@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "doodle-kit",
+    "slug": "doodle-kit-site",
+    "version": "0.1.0",
+    "platforms": ["web"],
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "experiments": {
+      "baseUrl": "/doodle-kit"
+    },
+    "plugins": ["expo-font"]
+  }
+}
